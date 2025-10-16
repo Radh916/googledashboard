@@ -33,25 +33,42 @@ export async function GET(request: NextRequest) {
 
     console.log('[OAuth Callback] Tokens received successfully')
 
+    // For now, we'll use a default user ID. In a real app, this would come from session/auth
+    const defaultUserId = 'default-user'
+    
+    // Ensure the default user exists
+    await prisma.user.upsert({
+      where: { email: 'default@example.com' },
+      update: {},
+      create: {
+        id: defaultUserId,
+        email: 'default@example.com',
+        name: 'Default User',
+      },
+    })
+
     const tokenData = {
+      userId: defaultUserId,
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token || null,
-      expiryDate: tokens.expiry_date ? BigInt(tokens.expiry_date) : null,
+      expiryDate: tokens.expiry_date ? new Date(tokens.expiry_date) : null,
       scope: tokens.scope || null,
       tokenType: tokens.token_type || null,
     }
 
-    const existingToken = await prisma.googleAdsToken.findFirst()
+    const existingToken = await prisma.oAuthToken.findFirst({
+      where: { userId: defaultUserId }
+    })
 
     if (existingToken) {
       console.log('[OAuth Callback] Updating existing token')
-      await prisma.googleAdsToken.update({
+      await prisma.oAuthToken.update({
         where: { id: existingToken.id },
         data: tokenData,
       })
     } else {
       console.log('[OAuth Callback] Creating new token')
-      await prisma.googleAdsToken.create({
+      await prisma.oAuthToken.create({
         data: tokenData,
       })
     }
