@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 
 export async function GET() {
   try {
-    const token = await prisma.googleAdsToken.findFirst()
+    const token = await prisma.oAuthToken.findFirst()
     
     if (!token) {
       return NextResponse.json({ 
@@ -13,7 +13,7 @@ export async function GET() {
     }
 
     const isExpired = token.expiryDate 
-      ? Number(token.expiryDate) < Date.now() 
+      ? token.expiryDate.getTime() < Date.now() 
       : false
 
     return NextResponse.json({
